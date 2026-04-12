@@ -1,8 +1,40 @@
-/*
+/* Nutrition Report Styling */
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+/* Headings */
+h1 {
+  color: #2e8b57;
+  border-bottom: 2px solid #2e8b57;
+  padding-bottom: 0.5rem;
+  margin-top: 1rem;
+}
 
-If your plugin does not need CSS, delete this file.
+h2 {
+  color: #4a90e2;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
 
-*/
+/* Mermaid pie chart styling */
+.mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1.5rem 0;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Dark mode adjustments */
+.theme-dark .mermaid {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* Light mode adjustments */
+.theme-light .mermaid {
+  background-color: rgba(0, 0, 0, 0.02);
+}
