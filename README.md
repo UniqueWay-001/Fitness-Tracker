@@ -1,90 +1,114 @@
-# Obsidian Sample Plugin
+# Nutrition Tracker
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+An Obsidian plugin that processes meal log notes and generates daily nutrition reports with macro breakdowns and goal-tracking charts.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Features
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and output 'click' to the console.
-- Registers a global interval which logs 'setInterval' to the console.
+- Parses food log notes from your vault (supports frontmatter, inline properties, and pipe-separated lists)
+- Looks up foods in a local database (JSON, per-note frontmatter, inline properties, or pipe-separated format)
+- Generates per-entry nutrition reports with itemized macros and Mermaid pie charts for calorie and protein goals
+- Marks processed entries automatically so they are never double-counted
+- Configurable daily targets for calories and protein
 
-## First time developing plugins?
+## Vault Layout
 
-Quick starting guide for new plugin devs:
+The plugin looks for the following folders. You can use either the `Food/` prefix or top-level versions — whichever exists will be used automatically.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `main.ts` to `main.js`.
-- Make changes to `main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+| Purpose           | Primary path      | Fallback path |
+|-------------------|-------------------|---------------|
+| Food database     | `Food/Database/`  | `Database/`   |
+| Meal log entries  | `Food/Entries/`   | `Entries/`    |
+| Generated reports | `Food/Reports/`   | `Reports/`    |
 
-## Releasing new releases
+## Food Database Format
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+Each item in the database can be stored as any of the following:
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
-
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v16 (`node --version`).
-- `npm i` or `yarn` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code. 
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-    "fundingUrl": "https://buymeacoffee.com"
-}
+**Frontmatter in a `.md` note:**
+```yaml
+---
+name: Chicken Breast
+calories: 165
+protein: 31
+carbs: 0
+fat: 3.6
+---
 ```
 
-If you have multiple URLs, you can also do:
-
-```json
-{
-    "fundingUrl": {
-        "Buy Me a Coffee": "https://buymeacoffee.com",
-        "GitHub Sponsor": "https://github.com/sponsors",
-        "Patreon": "https://www.patreon.com/"
-    }
-}
+**Inline properties in the note body:**
+```
+Calories:: 165
+Protein:: 31
+Carbs:: 0
+Fat:: 3.6
 ```
 
-## API Documentation
+**Pipe-separated row:**
+```
+Chicken Breast | 165 | 31 | 0 | 3.6
+```
 
-See https://docs.obsidian.md
+**JSON array (`Database.base`):**
+```json
+[
+  { "food": "Chicken Breast", "calories": 165, "protein": 31, "carbs": 0, "fat": 3.6 }
+]
+```
+
+If calories are omitted, they are computed from macros using standard Atwater factors (protein: 4 kcal/g, carbs: 4 kcal/g, fat: 9 kcal/g).
+
+## Food Log Entry Format
+
+Create a note in `Food/Entries/` (or `Entries/`) with any of the following:
+
+**Frontmatter items list:**
+```yaml
+---
+type: food-log
+date: 2024-01-15
+items:
+  - Chicken Breast | 150
+  - Rice | 200
+  - Broccoli | 100
+---
+```
+
+**Markdown list in the body:**
+```
+- Chicken Breast | 150
+- Rice | 200
+- Broccoli | 100
+```
+
+Amounts are in grams relative to a 100g baseline. Wiki links (`[[Chicken Breast]]`) are also supported in the items list.
+
+## Usage
+
+1. Add food items to your database folder.
+2. Create a meal log entry with a `date` in the frontmatter.
+3. Run **Process New Food Logs** via the command palette or the ribbon icon (🍴).
+4. A report note will be created in your reports folder with a macro summary and progress charts.
+
+## Settings
+
+| Setting                  | Default | Description                        |
+|--------------------------|---------|------------------------------------|
+| Daily calorie target     | 2500    | Target caloric intake per day (kcal) |
+| Daily protein target (g) | 150     | Target protein intake per day (g)  |
+
+## Installation
+
+1. Download `main.js`, `styles.css`, and `manifest.json` from the latest release.
+2. Copy them to `<YourVault>/.obsidian/plugins/nutrition-tracker/`.
+3. Enable the plugin in **Settings → Community Plugins**.
+
+## Development
+
+Requirements: Node.js v16+
+
+```bash
+npm install
+npm run dev   # watch mode
+```
+
+See the [Obsidian Plugin Developer Docs](https://docs.obsidian.md) for more detail.
